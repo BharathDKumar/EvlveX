@@ -51,7 +51,7 @@ npm run assign -- --serial EVX-7F3K9QMD --clear
 npm run generate -- --count 6 --batch PROOF --offline                                 # nothing created in Shopify
 npm run generate -- --count 3 --batch TEST --base-url https://w3wigc-de.myshopify.com    # test tags only
 npm run generate -- --reprint EVX-7F3K9QMD
-npm run run-size -- --batch NOV26-PRINT        # pairs per model → run_size in Shopify + manifest (tags show 1/118)
+npm run run-size -- --batch NOV26-PRINT --total 120   # run size → Shopify + manifest (tags show 1/120)
 npm run generate -- --rerender NOV26-PRINT     # redraw an existing batch's tags.pdf, pdf/ and svg/ from its manifest
 ```
 
