@@ -43,11 +43,11 @@ for (const url of urls) {
   });
 }
 
-test('tag SVG is 5.0 cm wide × 4.0 cm tall and uses the brand monogram', () => {
+test('tag SVG is 5.0 cm wide × 3.7 cm tall and uses the brand monogram', () => {
   const svg = tagSvg('EVX-7F3K9QMD', urls[0]);
   assert.match(svg, /^<\?xml/);
   assert.match(svg, />EVX-7F3K9QMD</);
-  assert.match(svg, /width="50mm" height="40mm"/);
+  assert.match(svg, /width="50mm" height="37mm"/);
   assert.ok(svg.includes(MONOGRAM.d), 'monogram path from assets/evlvex-monogram.svg');
 });
 
@@ -110,9 +110,9 @@ test('pair of run reads "1/118" and only when both numbers are known', () => {
   assert.ok(!tagText('EVX-7F3K9QMD', { size: 'UK 10', pairNumber: 1 }).some((t) => t.text.includes('/')), 'no total without run size');
 });
 
-test('A4 sheet fits 18 tags of 5.0 × 4.0 cm', () => {
+test('A4 sheet fits 21 tags of 5.0 × 3.7 cm', () => {
   const slots = sheetSlots();
-  assert.equal(slots.length, 18);
+  assert.equal(slots.length, 21);
   for (const [x, y] of slots) {
     assert.ok(x >= 5 && x + TAG.width <= 205 && y >= 5 && y + TAG.height <= 292);
   }

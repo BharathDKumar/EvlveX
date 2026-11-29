@@ -1,6 +1,6 @@
 // QR matrix + tag artwork (SVG and PDF), with the EvlveX monogram in the centre.
 //
-// Tag: landscape, 5.0 cm wide × 4.0 cm tall (50 × 40 mm; ≈ 1.97 × 1.57 in).
+// Tag: landscape, 5.0 cm wide × 3.7 cm tall (50 × 37 mm; ≈ 1.97 × 1.46 in).
 //   Top left:  27 mm QR with the EvlveX monogram (assets/evlvex-monogram.svg, the brand file) in the centre.
 //   Top right: model name (bold, up to two lines), colour, size (large), pair of run ("1/118").
 //   Bottom:    the serial (left) and the EVLVEX · CERTIFIED wordmark (right).
@@ -23,8 +23,8 @@ export const COLORS = { ink: '#111111', accent: '#111111', paper: '#FFFFFF', gui
 
 export const TAG = {
   width: 50, // mm (5.0 cm)
-  height: 40, // mm (4.0 cm)
-  label: '5.0 × 4.0 cm',
+  height: 37, // mm (3.7 cm)
+  label: '5.0 × 3.7 cm',
   qrSize: 27,
   qrLeft: 2.8,
   qrTop: 2.8,
@@ -36,8 +36,8 @@ export const TAG = {
   pair: { size: 2.6, baseline: 28.4, font: 'Helvetica-Bold' }, // "1/118": pair number / run size of the model
   bandLeft: 2.8,
   bandRight: 47.2,
-  serial: { size: 2.4, baseline: 37.0, spacing: 0.08, font: 'Helvetica' },
-  wordmark: { size: 1.5, baseline: 37.0, spacing: 0.12, font: 'Helvetica' },
+  serial: { size: 2.4, baseline: 34.4, spacing: 0.08, font: 'Helvetica' },
+  wordmark: { size: 1.5, baseline: 34.4, spacing: 0.12, font: 'Helvetica' },
 };
 const TEXT_WIDTH = TAG.textRight - TAG.textLeft;
 const BAND_GAP = 3; // mm between serial and wordmark
