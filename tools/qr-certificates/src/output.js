@@ -1,4 +1,4 @@
-// Writes a batch's artwork: one SVG per tag, an A4 print sheet (PDF) and a CSV manifest.
+// Writes a batch's artwork: one SVG and one label-size PDF per tag, an A4 print sheet (PDF) and a CSV manifest.
 // Tags from a stock list also carry the model name, colour, size and pair of run ("1/118") beside the QR.
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -23,6 +23,28 @@ export async function writeOutputs(outDir, items, meta) {
 
   if (meta.manifest !== false) writeManifest(outDir, items, meta);
   await writePdf(path.join(outDir, 'tags.pdf'), items, meta);
+  await writeTagPdfs(path.join(outDir, 'pdf'), items);
+}
+
+/** One PDF per tag, page exactly the tag size (for label printers): pdf/EVX-XXXXXXXX.pdf. */
+async function writeTagPdfs(dir, items) {
+  mkdirSync(dir, { recursive: true });
+  const MM = 72 / 25.4;
+  for (const item of items) {
+    const doc = new PDFDocument({
+      size: [TAG.width * MM, TAG.height * MM],
+      margin: 0,
+      info: { Title: `EvlveX certificate tag ${item.serial}`, Author: 'EvlveX' },
+    });
+    const stream = createWriteStream(path.join(dir, `${item.serial}.pdf`));
+    doc.pipe(stream);
+    drawTagPdf(doc, 0, 0, item.serial, item.url, item, { guide: false });
+    doc.end();
+    await new Promise((resolve, reject) => {
+      stream.on('finish', resolve);
+      stream.on('error', reject);
+    });
+  }
 }
 
 /** Split one CSV line (quoted cells allowed). */

@@ -37,7 +37,8 @@ Location: `tools/qr-certificates/` (Node.js). It creates serials and tag artwork
 | `npm run generate -- --count 6 --batch TEST --offline` | Same, but **does not touch Shopify**. For checking print quality |
 | `npm run generate -- --count 3 --batch TEST --base-url https://w3wigc-de.myshopify.com` | Test tags that point at the myshopify domain. **Never print these for real pairs** |
 | `npm run generate -- --reprint EVX-7F3K9QMD` | Re-creates the tag artwork for an existing serial (with its model and size from Shopify; colour is only in the batch manifest) |
-| `npm run generate -- --rerender NOV26-PRINT` | Redraws `tags.pdf` and `svg/` of an existing batch from its `manifest.csv` (same serials and URLs). Use it after a tag layout change. Creates nothing in Shopify and leaves the manifest unchanged |
+| `npm run run-size -- --batch NOV26-PRINT` | Counts the pairs of each model in a print set (they must be numbered 1…N) and writes that total as `run_size` on every certificate in Shopify and as a `run_size` column in `manifest.csv`. Tags then show **"1/118"** (pair / run size). Run `npm run setup` once first (it adds the field). `--dry-run` only prints the counts. Then `--rerender` the set |
+| `npm run generate -- --rerender NOV26-PRINT` | Redraws `tags.pdf`, `pdf/` and `svg/` of an existing batch from its `manifest.csv` (same serials and URLs). Use it after a tag layout change. Creates nothing in Shopify and leaves the manifest unchanged |
 | `npm run assign -- --serial EVX-… --order 1001 [--size 42] [--message "…"] [--name "…"] [--line 2] [--artisan "…"] [--finished YYYY-MM-DD] [--note "…"] [--pair-number 42] [--force]` | Links a serial to an order and records the pair's chapter (see §3) |
 | `npm run assign -- --serial EVX-… --clear` | Un-assigns a pair (returns / exchanges); keeps the pair's chapter fields |
 | `npm run lookup -- --serial EVX-…` | Shows a certificate's current data |
@@ -54,9 +55,10 @@ Location: `tools/qr-certificates/` (Node.js). It creates serials and tag artwork
 - Prints the live certificate URL when done.
 
 ## 4. Output files (`out/<batch>/`)
-- `svg/EVX-XXXXXXXX.svg`: one tag per serial (vector, for label printers)
-- `tags.pdf`: A4 sheets of landscape tags, **5.0 cm wide × 4.0 cm tall** (50 × 40 mm, ≈ 1.97 × 1.57 in), 18 per sheet (3 × 6), with cut marks. Top left: a 27 mm QR with the brand monogram (`assets/evlvex-monogram.svg`) in the centre. Beside it: the **model name**, **colour** and **size** (stock-list batches). Along the bottom: the serial and the EVLVEX · CERTIFIED wordmark
-- `manifest.csv`: `serial, handle, url, batch, created_at`
+- `pdf/EVX-XXXXXXXX.pdf`: one tag per serial, page exactly the tag size, no cut marks (for label printers)
+- `svg/EVX-XXXXXXXX.svg`: one tag per serial (vector)
+- `tags.pdf`: A4 sheets of landscape tags, **5.0 cm wide × 3.7 cm tall** (50 × 37 mm, ≈ 1.97 × 1.46 in), 21 per sheet (3 × 7), with cut marks. Top left: a 27 mm QR with the brand monogram (`assets/evlvex-monogram.svg`) in the centre. Beside it: the **model name**, **colour**, **size** and **pair / run size** ("1/118", once `run-size` has run) for stock-list batches. Along the bottom, just under the QR (4-module quiet zone): the serial and the EVLVEX · CERTIFIED wordmark
+- `manifest.csv`: `serial, handle, url, batch, created_at`; stock-list batches add `product, color, size, pair_number`, and `run_size` after `npm run run-size`
 
 ## 5. `autopack`: automatic tag assignment
 The owner asked for this on 27 Nov 2026: the system picks the tag, and staff pack the serial they are emailed. It works because every tag from a stock list already has its **product and size**, and each product comes in one colour.

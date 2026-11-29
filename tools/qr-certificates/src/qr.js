@@ -225,7 +225,7 @@ export function tagSvg(serial, url, details = {}) {
 const MM = 72 / 25.4; // PDF points per mm
 
 /** Draw one tag on a PDFKit document at (x, y) in mm, with a light cut guide. `details` adds model, colour and size. */
-export function drawTagPdf(doc, xMm, yMm, serial, url, details = {}) {
+export function drawTagPdf(doc, xMm, yMm, serial, url, details = {}, { guide = true } = {}) {
   const m = qrMatrix(url);
   const unit = (TAG.qrSize / m.size) * MM;
   const x = xMm * MM;
@@ -233,9 +233,11 @@ export function drawTagPdf(doc, xMm, yMm, serial, url, details = {}) {
   const ox = x + TAG.qrLeft * MM;
   const oy = y + TAG.qrTop * MM;
 
-  // Cut guide
-  doc.save().lineWidth(0.25).dash(1.5, { space: 1.5 }).strokeColor(COLORS.guide)
-    .rect(x, y, TAG.width * MM, TAG.height * MM).stroke().undash().restore();
+  // Cut guide (A4 sheets only; a single-label PDF is already cut to size)
+  if (guide) {
+    doc.save().lineWidth(0.25).dash(1.5, { space: 1.5 }).strokeColor(COLORS.guide)
+      .rect(x, y, TAG.width * MM, TAG.height * MM).stroke().undash().restore();
+  }
 
   // Modules (tiny overlap avoids hairline gaps in some PDF viewers)
   doc.save().fillColor(COLORS.ink);
