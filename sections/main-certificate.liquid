@@ -3,7 +3,8 @@
   Rendered for each `evlvex_certificate` metaobject entry at /pages/authentic/<serial>.
   Design: frame C2 (29 Nov 2026): white certificate card with a fine sand inset border on a sand page, EvlveX
   wordmark + "The Comeback Series", the buyer's thank-you in a script face (Great Vibes), the product photo with
-  the seal set like a stamp, the model name as a heading, details with Edition "1/120", one "Keep shopping" button.
+  the seal set like a stamp, the model name as a heading, the details (no edition number since 29 Nov 2026), one
+  "Keep shopping" button.
   Spec: docs/spec/qr-certificates.md §2–4. NEVER output metaobject.order_number or metaobject.batch here.
 {%- endcomment -%}
 
@@ -29,8 +30,6 @@
   # The pair's own chapter (belongs to the pair, kept when the owner changes).
   assign pair_number = cert.pair_number.value
   assign run_size = cert.run_size.value
-  # Edition ("1/120") always shows; it reads the number before the show_pair_number gate below.
-  assign edition_number = cert.pair_number.value
   assign artisan = cert.artisan.value | strip
   assign finished_on = cert.finished_on.value
   assign pair_note = cert.pair_note.value | strip
@@ -193,12 +192,6 @@
         <dt>{{ 'evlvex.certificate.serial' | t }}</dt>
         <dd class="certificate__serial">{{ serial | escape }}</dd>
       </div>
-      {%- if edition_number != blank and run_size != blank -%}
-        <div class="certificate__detail">
-          <dt>{{ 'evlvex.certificate.edition' | t }}</dt>
-          <dd class="certificate__edition">{{ edition_number }}/{{ run_size }}</dd>
-        </div>
-      {%- endif -%}
       {%- if size != blank -%}
         <div class="certificate__detail">
           <dt>{{ 'evlvex.certificate.size' | t }}</dt>
@@ -274,7 +267,7 @@
       "type": "checkbox",
       "id": "show_pair_number",
       "label": "Show the pair number",
-      "info": "Shows \"Pair No. 0042/120 of {model}\" in the pair chapter. The Edition row (\"42/120\") always shows.",
+      "info": "Shows \"Pair No. 0042/120 of {model}\" in the pair chapter. Off: no pair number anywhere on the page.",
       "default": false
     },
     {

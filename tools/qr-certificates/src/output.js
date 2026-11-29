@@ -1,9 +1,10 @@
-// Writes a batch's artwork: one SVG and one label-size PDF per tag, an A4 print sheet (PDF) and a CSV manifest.
+// Writes a batch's artwork: one SVG and one label-size PDF per tag, a print sheet PDF and a CSV manifest.
+// tags.pdf: stock-list batches get one A3 page per model · colour · size; blank batches get A4 sheets.
 // Tags from a stock list also carry the model name, colour, size and pair of run ("1/118") beside the QR.
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
-import { A4, drawTagPdf, sheetSlots, tagSvg, TAG } from './qr.js';
+import { A3, A4, drawTagPdf, sheetSlots, tagSvg, TAG } from './qr.js';
 
 const csvCell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
@@ -105,8 +106,11 @@ function writeManifest(outDir, items, meta) {
 
 async function writePdf(file, items, meta) {
   const MM = 72 / 25.4;
+  // Stock lists: one page per model · colour · size, on A3 so even the largest group (30) fits one page.
+  const grouped = items.some((i) => i.group);
+  const sheet = grouped ? A3 : A4;
   const doc = new PDFDocument({
-    size: 'A4',
+    size: grouped ? 'A3' : 'A4',
     margin: 0,
     autoFirstPage: false,
     info: { Title: `EvlveX certificate tags — ${meta.batch}`, Author: 'EvlveX' },
@@ -114,7 +118,7 @@ async function writePdf(file, items, meta) {
   const stream = createWriteStream(file);
   doc.pipe(stream);
 
-  const slots = sheetSlots();
+  const slots = sheetSlots(sheet);
   // Pages: a new sheet every ${slots.length} tags, and (for stock lists) whenever the group changes.
   const pagesOf = [];
   let current = null;
@@ -130,15 +134,15 @@ async function writePdf(file, items, meta) {
 
   pagesOf.forEach((page, p) => {
     doc.addPage();
-    const header = `EvlveX · batch ${meta.batch} · sheet ${p + 1}/${pagesOf.length} · tags ${TAG.label} (${TAG.width}×${TAG.height} mm) — print at 100% (no "fit to page")${meta.note ? ' · ' + meta.note : ''}`;
+    const header = `EvlveX · batch ${meta.batch} · sheet ${p + 1}/${pagesOf.length} · ${grouped ? 'A3' : 'A4'} · tags ${TAG.label} (${TAG.width}×${TAG.height} mm) — print at 100% (no "fit to page")${meta.note ? ' · ' + meta.note : ''}`;
     doc.font('Helvetica').fontSize(6.5).fillColor('#888888')
-      .text(header, A4.margin * MM, 5 * MM, { width: (A4.width - 2 * A4.margin) * MM, align: 'center', lineBreak: false });
+      .text(header, sheet.margin * MM, 5 * MM, { width: (sheet.width - 2 * sheet.margin) * MM, align: 'center', lineBreak: false });
     if (page.group) {
       const first = page.items[0];
       const last = page.items[page.items.length - 1];
       const label = `${page.group} — ${page.items.length} of ${groupTotals.get(page.group)} tags · pair no. ${first.pairNumber}–${last.pairNumber}`;
       doc.font('Helvetica-Bold').fontSize(9).fillColor('#111111')
-        .text(label, A4.margin * MM, 8.5 * MM, { width: (A4.width - 2 * A4.margin) * MM, align: 'center', lineBreak: false });
+        .text(label, sheet.margin * MM, 8.5 * MM, { width: (sheet.width - 2 * sheet.margin) * MM, align: 'center', lineBreak: false });
     }
     page.items.forEach((item, i) => {
       const [x, y] = slots[i];

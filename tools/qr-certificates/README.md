@@ -36,7 +36,7 @@ npm run autopack -- --dry-run
 
 # Production: create 200 serials in Shopify and the print files
 npm run generate -- --count 200 --batch NOV26
-#   → out/NOV26/tags.pdf (A4, print at 100%), out/NOV26/pdf/*.pdf (one label each), out/NOV26/svg/*.svg, out/NOV26/manifest.csv
+#   → out/NOV26/tags.pdf (one A3 page per model + size, print at 100%), out/NOV26/pdf/*.pdf (one label each), out/NOV26/svg/*.svg, out/NOV26/manifest.csv
 
 # By hand (fallback): link the pair in the box to its order
 npm run assign -- --serial EVX-7F3K9QMD --order EVX-1001 --artisan "Marco R." --finished 2026-11-03 \
@@ -51,7 +51,7 @@ npm run assign -- --serial EVX-7F3K9QMD --clear
 npm run generate -- --count 6 --batch PROOF --offline                                 # nothing created in Shopify
 npm run generate -- --count 3 --batch TEST --base-url https://w3wigc-de.myshopify.com    # test tags only
 npm run generate -- --reprint EVX-7F3K9QMD
-npm run run-size -- --batch NOV26-PRINT --total 120   # run size → Shopify + manifest (tags show 1/120)
+npm run run-size -- --batch NOV26-PRINT --total 120   # run size → Shopify + manifest (data only, not printed)
 npm run generate -- --rerender NOV26-PRINT     # redraw an existing batch's tags.pdf, pdf/ and svg/ from its manifest
 ```
 

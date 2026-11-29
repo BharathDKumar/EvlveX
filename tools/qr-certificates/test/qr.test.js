@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import jsQR from 'jsqr';
-import { fitSize, MONOGRAM, pairOfRun, qrMatrix, sheetSlots, TAG, tagSvg, tagText, textWidth, wrapWords } from '../src/qr.js';
+import { A3, fitSize, MONOGRAM, qrMatrix, sheetSlots, TAG, tagSvg, tagText, textWidth, wrapWords } from '../src/qr.js';
 import { parseManifest } from '../src/output.js';
 
 // Rasterise the matrix (with quiet zone) and paint the logo area mid-tone, like the printed gold monogram.
@@ -64,7 +64,7 @@ const BAND_TOP = TAG.qrTop + TAG.qrSize; // lines below the QR belong to the bot
 
 test('every text line fits the column, and long names wrap to two lines', () => {
   for (const details of [
-    { product: 'The Silent Grind', color: 'Black', size: 'UK 10', pairNumber: 118, runSize: 118 },
+    { product: 'The Silent Grind', color: 'Black', size: 'UK 10', pairNumber: 118, runSize: 120 },
     { product: 'A Fresh Start', color: 'Off-White', size: 'UK 6' },
     { product: 'An Exceptionally Long Model Name Indeed', color: 'Burnished Oxblood Brown', size: 'UK 10.5' },
   ]) {
@@ -99,15 +99,16 @@ test('tag has no rule line', () => {
   assert.doesNotMatch(tagSvg('EVX-7F3K9QMD', urls[0], { product: 'The Silent Grind', color: 'Black', size: 'UK 10' }), /<line/);
 });
 
-test('pair of run reads "1/118" and only when both numbers are known', () => {
-  assert.equal(pairOfRun({ pairNumber: 1, runSize: 118 }), '1/118');
-  assert.equal(pairOfRun({ pairNumber: 1 }), '');
-  assert.equal(pairOfRun({ runSize: 118 }), '');
-  const svg = tagSvg('EVX-7F3K9QMD', urls[0], { product: 'The Silent Grind', color: 'Black', size: 'UK 10', pairNumber: 1, runSize: 118 });
-  assert.ok(svg.includes('>1/118<'));
-  const line = tagText('EVX-7F3K9QMD', { size: 'UK 10', pairNumber: 1, runSize: 118 }).find((t) => t.text === '1/118');
-  assert.ok(line && line.y > TAG.size.baseline && line.y < TAG.qrTop + TAG.qrSize, 'sits under the size, beside the QR');
-  assert.ok(!tagText('EVX-7F3K9QMD', { size: 'UK 10', pairNumber: 1 }).some((t) => t.text.includes('/')), 'no total without run size');
+test('tag shows no edition number (removed 29 Nov 2026)', () => {
+  const lines = tagText('EVX-7F3K9QMD', { product: 'The Silent Grind', color: 'Black', size: 'UK 10', pairNumber: 1, runSize: 120 });
+  assert.ok(!lines.some((t) => t.text.includes('/')), 'no "1/120" on the tag');
+  assert.ok(!tagSvg('EVX-7F3K9QMD', urls[0], { product: 'The Silent Grind', size: 'UK 10', pairNumber: 1, runSize: 120 }).includes('>1/120<'));
+});
+
+test('A3 page holds a whole model + size group (up to 50 tags)', () => {
+  const slots = sheetSlots(A3);
+  assert.ok(slots.length >= 30, `${slots.length} slots`);
+  for (const [x, y] of slots) assert.ok(x >= 5 && x + TAG.width <= A3.width - 5 && y >= 5 && y + TAG.height <= A3.height - 5);
 });
 
 test('A4 sheet fits 21 tags of 5.0 × 3.7 cm', () => {
