@@ -26,6 +26,14 @@ test('runSizes rejects a pair number used twice, and rows without a product', ()
   assert.ok(errors.some((e) => /EVX-C: no product/.test(e)));
 });
 
+test('runSizes with a fixed total uses it for every model and allows unprinted numbers', () => {
+  const { sizes, errors } = runSizes([item('EVX-A', 'M', 1), item('EVX-B', 'M', 118), item('EVX-C', 'N', 2)], { total: 120 });
+  assert.deepEqual(errors, []);
+  assert.deepEqual([...sizes], [['M', 120], ['N', 120]]);
+  assert.equal(runSizes([item('EVX-A', 'M', 121)], { total: 120 }).errors.length, 1);
+  assert.equal(runSizes([item('EVX-A', 'M', 1), item('EVX-B', 'M', 2)], { total: 1 }).errors.length, 2);
+});
+
 const MANIFEST = 'serial,handle,url,batch,created_at,product,color,size,pair_number\n'
   + 'EVX-A,evx-a,https://x/a,B,2026-11-17T07:44:41.841Z,The Silent Grind,Black,UK 10,1\n'
   + 'EVX-B,evx-b,https://x/b,B,2026-11-17T07:44:41.841Z,"Grind, The",Black,UK 9,1\n';

@@ -1,10 +1,22 @@
 {%- comment -%}
-  EvlveX — Certificate of Authenticity / personal thank-you page and the story of the pair.
+  EvlveX — Certificate of Authenticity / personal thank-you page.
   Rendered for each `evlvex_certificate` metaobject entry at /pages/authentic/<serial>.
+  Design: frame C2 (29 Nov 2026): white certificate card with a fine sand inset border on a sand page, EvlveX
+  wordmark + "The Comeback Series", the buyer's thank-you in a script face (Great Vibes), the product photo with
+  the seal set like a stamp, the model name as a heading, details with Edition "1/120", one "Keep shopping" button.
   Spec: docs/spec/qr-certificates.md §2–4. NEVER output metaobject.order_number or metaobject.batch here.
 {%- endcomment -%}
 
 {{ 'section-certificate.css' | asset_url | stylesheet_tag }}
+<style>
+  @font-face {
+    font-family: 'EvlveX Script';
+    src: url('{{ 'great-vibes-latin.woff2' | asset_url }}') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+</style>
 
 {%- liquid
   assign cert = metaobject
@@ -13,16 +25,17 @@
   assign cert_product = cert.product.value
   assign size = cert.size.value | strip
   assign purchase_date = cert.purchase_date.value
-  assign personal_message = cert.personal_message.value | strip
 
   # The pair's own chapter (belongs to the pair, kept when the owner changes).
   assign pair_number = cert.pair_number.value
   assign run_size = cert.run_size.value
+  # Edition ("1/120") always shows; it reads the number before the show_pair_number gate below.
+  assign edition_number = cert.pair_number.value
   assign artisan = cert.artisan.value | strip
   assign finished_on = cert.finished_on.value
   assign pair_note = cert.pair_note.value | strip
 
-  # The model's story, via the product.
+  # The model's story, via the product (gives the "Chapter 01" line and its one-line setting).
   assign story = cert_product.metafields.evlvex.story.value
   assign model_name = story.model_name.value | default: cert_product.title
 
@@ -37,7 +50,6 @@
     else
       assign pair_label = pair_number
     endif
-    # Pairs of this model in its numbered run (tag shows "1/118"; page shows "0001/118").
     if run_size != blank
       assign pair_label = pair_label | append: '/' | append: run_size
     endif
@@ -59,53 +71,46 @@
   if product_image == blank and section.settings.fallback_image != blank
     assign product_image = section.settings.fallback_image
   endif
+
+  # "Welcome to the EvlveX family." with a little extra room after the brand name (the script X has a long tail).
+  assign welcome = 'evlvex.certificate.welcome' | t
+  assign welcome = welcome | escape | replace: 'EvlveX', '<span class="certificate__welcome-brand">EvlveX</span>'
 -%}
 
 <div class="certificate color-{{ section.settings.color_scheme }} gradient">
-  <div class="certificate__glow" aria-hidden="true"></div>
-
   <article
     class="certificate__card{% if is_assigned %} certificate__card--assigned{% else %} certificate__card--unassigned{% endif %}"
     aria-labelledby="CertificateHeading-{{ section.id }}"
   >
-    <div class="certificate__seal-wrap certificate__reveal" style="--reveal-delay: 0ms;">
-      {%- render 'evlvex-monogram', size: 72, class: 'certificate__seal', title: shop.name -%}
-    </div>
-
-    <p class="certificate__eyebrow certificate__reveal" style="--reveal-delay: 150ms;">
+    <p class="certificate__eyebrow certificate__reveal" style="--reveal-delay: 0ms;">
       {{ section.settings.eyebrow | escape }}
     </p>
-    <span class="certificate__rule certificate__reveal" style="--reveal-delay: 250ms;" aria-hidden="true"></span>
+
+    {%- comment -%} Brand: the EvlveX wordmark and the series name (the page's h1 for an unsold pair). {%- endcomment -%}
+    {%- capture brand -%}
+      {%- render 'evlvex-wordmark', class: 'certificate__wordmark', title: shop.name -%}
+      <span class="certificate__collection">{{ 'evlvex.certificate.collection' | t }}</span>
+    {%- endcapture -%}
 
     {%- if is_assigned -%}
-      <h1 id="CertificateHeading-{{ section.id }}" class="certificate__heading certificate__reveal" style="--reveal-delay: 350ms;">
-        <span class="certificate__heading-lead">{{ 'evlvex.certificate.thank_you' | t }}</span>
+      <div class="certificate__brand certificate__reveal" style="--reveal-delay: 150ms;">{{ brand }}</div>
+      <h1 id="CertificateHeading-{{ section.id }}" class="certificate__thanks certificate__reveal" style="--reveal-delay: 300ms;">
+        <span class="certificate__thanks-lead">{{ 'evlvex.certificate.thank_you' | t }}</span>
         <span class="certificate__name">{{ buyer_name | escape }}.</span>
       </h1>
-
-      {%- if section.settings.message != blank -%}
-        <div class="certificate__message rte certificate__reveal" style="--reveal-delay: 550ms;">
-          {{ section.settings.message }}
-        </div>
-      {%- endif -%}
-
-      {%- if personal_message != blank -%}
-        <blockquote class="certificate__dedication certificate__reveal" style="--reveal-delay: 650ms;">
-          <p>{{ personal_message | escape | newline_to_br }}</p>
-        </blockquote>
-      {%- endif -%}
+      <p class="certificate__welcome certificate__reveal" style="--reveal-delay: 450ms;">{{ welcome }}</p>
     {%- else -%}
-      <h1 id="CertificateHeading-{{ section.id }}" class="certificate__heading certificate__reveal" style="--reveal-delay: 350ms;">
-        <span class="certificate__name">{{ 'evlvex.certificate.genuine_heading' | t }}</span>
+      <h1 id="CertificateHeading-{{ section.id }}" class="certificate__brand certificate__reveal" style="--reveal-delay: 150ms;">
+        {{ brand }}
       </h1>
-      <p class="certificate__badge certificate__reveal" style="--reveal-delay: 450ms;">{{ 'evlvex.certificate.not_purchased' | t }}</p>
-      <div class="certificate__message rte certificate__reveal" style="--reveal-delay: 550ms;">
+      <p class="certificate__badge certificate__reveal" style="--reveal-delay: 300ms;">{{ 'evlvex.certificate.not_purchased' | t }}</p>
+      <div class="certificate__message rte certificate__reveal" style="--reveal-delay: 450ms;">
         {{ section.settings.unassigned_message }}
       </div>
     {%- endif -%}
 
     {%- if section.settings.show_product and product_image != blank -%}
-      <figure class="certificate__product certificate__reveal" style="--reveal-delay: 750ms;">
+      <figure class="certificate__product certificate__reveal" style="--reveal-delay: 600ms;">
         <div class="certificate__product-frame">
           {{
             product_image
@@ -113,19 +118,41 @@
             | image_tag:
               loading: 'eager',
               widths: '400, 600, 800, 1000, 1200',
-              sizes: '(min-width: 750px) 520px, calc(100vw - 6rem)',
+              sizes: '(min-width: 750px) 470px, calc(100vw - 8rem)',
               alt: cert_product.title,
               class: 'certificate__product-image'
           }}
+          {%- comment -%} The seal, set like a stamp on the photo's lower right corner. {%- endcomment -%}
+          <span class="certificate__stamp" aria-hidden="true">
+            <svg class="certificate__stamp-ring" viewBox="0 0 200 200" focusable="false">
+              <defs>
+                <path id="CertificateStampRing-{{ section.id }}" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/>
+              </defs>
+              <circle cx="100" cy="100" r="97" class="certificate__stamp-disc"/>
+              <circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" stroke-width="4"/>
+              <circle cx="100" cy="100" r="56" fill="none" stroke="currentColor" stroke-width="2"/>
+              <text class="certificate__stamp-text" fill="currentColor">
+                <textPath href="#CertificateStampRing-{{ section.id }}">
+                  {{- 'evlvex.certificate.stamp' | t -}}
+                </textPath>
+              </text>
+            </svg>
+            {%- render 'evlvex-monogram', size: 72, class: 'certificate__stamp-mark' -%}
+          </span>
         </div>
-        {%- if cert_product != blank -%}
-          <figcaption class="certificate__product-title">{{ cert_product.title | escape }}</figcaption>
-        {%- endif -%}
       </figure>
-    {%- elsif section.settings.show_product and cert_product != blank -%}
-      <p class="certificate__product-title certificate__reveal" style="--reveal-delay: 750ms;">
-        {{ cert_product.title | escape }}
-      </p>
+    {%- endif -%}
+
+    {%- if cert_product != blank -%}
+      <div class="certificate__model certificate__reveal" style="--reveal-delay: 700ms;">
+        {%- if section.settings.show_story and story != blank -%}
+          <p class="certificate__model-chapter">{%- render 'evlvex-chapter-label', story: story -%}</p>
+        {%- endif -%}
+        <p class="certificate__product-title">{{ cert_product.title | escape }}</p>
+        {%- if section.settings.show_story and story.setting.value != blank -%}
+          <p class="certificate__model-line">{{ story.setting.value | escape }}</p>
+        {%- endif -%}
+      </div>
     {%- endif -%}
 
     {%- if has_chapter -%}
@@ -161,34 +188,17 @@
       </section>
     {%- endif -%}
 
-    {%- if section.settings.show_story and story != blank -%}
-      <section
-        class="certificate__story certificate__reveal"
-        style="--reveal-delay: 850ms;"
-        aria-labelledby="CertificateStory-{{ section.id }}"
-      >
-        <p class="certificate__story-eyebrow">
-          {%- render 'evlvex-chapter-label', story: story, with_model: true -%}
-        </p>
-        <h2 id="CertificateStory-{{ section.id }}" class="certificate__story-title">
-          {{- story.title.value | escape -}}
-        </h2>
-        {%- if story.excerpt.value != blank -%}
-          <p class="certificate__story-excerpt">{{ story.excerpt.value | escape | newline_to_br }}</p>
-        {%- endif -%}
-        {%- if section.settings.story_link_label != blank -%}
-          <a class="link underlined-link certificate__story-link" href="{{ story.system.url }}">
-            {{- section.settings.story_link_label | escape -}}
-          </a>
-        {%- endif -%}
-      </section>
-    {%- endif -%}
-
-    <dl class="certificate__details certificate__reveal" style="--reveal-delay: 900ms;">
+    <dl class="certificate__details certificate__reveal" style="--reveal-delay: 850ms;">
       <div class="certificate__detail">
         <dt>{{ 'evlvex.certificate.serial' | t }}</dt>
         <dd class="certificate__serial">{{ serial | escape }}</dd>
       </div>
+      {%- if edition_number != blank and run_size != blank -%}
+        <div class="certificate__detail">
+          <dt>{{ 'evlvex.certificate.edition' | t }}</dt>
+          <dd class="certificate__edition">{{ edition_number }}/{{ run_size }}</dd>
+        </div>
+      {%- endif -%}
       {%- if size != blank -%}
         <div class="certificate__detail">
           <dt>{{ 'evlvex.certificate.size' | t }}</dt>
@@ -214,39 +224,14 @@
       </div>
     </dl>
 
-    {%- if is_assigned and section.settings.signature != blank -%}
-      <div class="certificate__signature certificate__reveal" style="--reveal-delay: 950ms;">
-        {{ section.settings.signature }}
-      </div>
-    {%- endif -%}
-
-    <div class="certificate__actions certificate__reveal" style="--reveal-delay: 1050ms;">
-      {%- if is_assigned and section.settings.button_label_1 != blank -%}
-        <a
-          class="button"
-          {% if section.settings.button_link_1 != blank %}
-            href="{{ section.settings.button_link_1 }}"
-          {% else %}
-            role="link" aria-disabled="true"
-          {% endif %}
-        >
-          {{- section.settings.button_label_1 | escape -}}
-        </a>
-      {%- endif -%}
-      {%- if section.settings.button_label_2 != blank -%}
-        <a
-          class="button button--secondary"
-          href="{{ section.settings.button_link_2 | default: routes.all_products_collection_url }}"
-        >
-          {{- section.settings.button_label_2 | escape -}}
-        </a>
-      {%- endif -%}
+    <div class="certificate__actions certificate__reveal" style="--reveal-delay: 950ms;">
+      <a class="button" href="{{ routes.root_url }}">{{ 'evlvex.certificate.keep_shopping' | t }}</a>
     </div>
-  </article>
 
-  <p class="certificate__footnote">
-    {{ 'evlvex.certificate.footnote' | t: shop: shop.name }}
-  </p>
+    <p class="certificate__footnote">
+      {{ 'evlvex.certificate.footnote' | t: shop: shop.name }}
+    </p>
+  </article>
 </div>
 
 {% schema %}
@@ -259,26 +244,14 @@
       "type": "color_scheme",
       "id": "color_scheme",
       "label": "Color scheme",
-      "default": "scheme-3"
+      "info": "Page background. The certificate card itself is always white.",
+      "default": "scheme-2"
     },
     {
       "type": "text",
       "id": "eyebrow",
       "label": "Eyebrow",
       "default": "Certificate of Authenticity"
-    },
-    {
-      "type": "richtext",
-      "id": "message",
-      "label": "Thank-you message",
-      "info": "Shown under \"Thank you, {Buyer name}.\"",
-      "default": "<p>Every EvlveX begins as a story. This pair now carries yours. It is numbered, was inspected before it left us, and is registered in your name for as long as it walks with you. Take it somewhere worth remembering.</p>"
-    },
-    {
-      "type": "richtext",
-      "id": "signature",
-      "label": "Signature",
-      "default": "<p><em>With gratitude,</em><br><em>EvlveX</em></p>"
     },
     {
       "type": "richtext",
@@ -301,21 +274,15 @@
       "type": "checkbox",
       "id": "show_pair_number",
       "label": "Show the pair number",
-      "info": "Shows \"Pair No. 0042/118 of {model}\" (\"/118\" when the certificate has a run size). The number stays saved on each certificate either way.",
+      "info": "Shows \"Pair No. 0042/120 of {model}\" in the pair chapter. The Edition row (\"42/120\") always shows.",
       "default": false
     },
     {
       "type": "checkbox",
       "id": "show_story",
-      "label": "Show the model's story excerpt",
-      "info": "From the product's Story metafield.",
+      "label": "Show the chapter line",
+      "info": "\"Chapter 01\" above the model name and the story's one-line setting below it, from the product's Story metafield.",
       "default": true
-    },
-    {
-      "type": "text",
-      "id": "story_link_label",
-      "label": "Story link label",
-      "default": "Read the full story"
     },
     {
       "type": "header",
@@ -332,33 +299,6 @@
       "id": "fallback_image",
       "label": "Fallback image",
       "info": "Used when the certificate has no product linked."
-    },
-    {
-      "type": "header",
-      "content": "Buttons"
-    },
-    {
-      "type": "text",
-      "id": "button_label_1",
-      "label": "Primary button label",
-      "default": "Care for your pair"
-    },
-    {
-      "type": "url",
-      "id": "button_link_1",
-      "label": "Primary button link",
-      "info": "Usually your Care page."
-    },
-    {
-      "type": "text",
-      "id": "button_label_2",
-      "label": "Secondary button label",
-      "default": "Discover the collection"
-    },
-    {
-      "type": "url",
-      "id": "button_link_2",
-      "label": "Secondary button link"
     }
   ]
 }

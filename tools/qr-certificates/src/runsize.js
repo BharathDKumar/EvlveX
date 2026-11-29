@@ -1,8 +1,9 @@
-// npm run run-size -- --batch NOV26-PRINT [--dry-run]
+// npm run run-size -- --batch NOV26-PRINT [--total 120] [--dry-run]
 //
 // Sets each certificate's `run_size` (pairs of its model in this numbered run) from a print set's manifest,
 // so tags and certificate pages can show "1/118". Writes the run_size field in Shopify and a run_size column
-// in out/<batch>/manifest.csv. Then redraw the tags with `npm run generate -- --rerender <batch>`.
+// in out/<batch>/manifest.csv. --total sets one fixed run size for every model (default: pairs counted per model).
+// Then redraw the tags with `npm run generate -- --rerender <batch>`.
 // See docs/spec/qr-tooling.md §2.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -15,19 +16,25 @@ const { values: args } = parseArgs({
   options: {
     batch: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
+    total: { type: 'string' },
   },
 });
 const batch = (args.batch || '').trim();
-if (!batch) fail('Usage: npm run run-size -- --batch NOV26-PRINT [--dry-run]');
+if (!batch) fail('Usage: npm run run-size -- --batch NOV26-PRINT [--total 120] [--dry-run]');
+const total = args.total === undefined ? undefined : Number(args.total);
+if (total !== undefined && (!Number.isInteger(total) || total < 1)) fail('--total must be a whole number, e.g. 120.');
 
 const file = path.join(ROOT, 'out', batch, 'manifest.csv');
 if (!existsSync(file)) fail(`No manifest at ${file}. Check the batch name.`);
 const text = readFileSync(file, 'utf8');
 const items = parseManifest(text);
-const { sizes, errors } = runSizes(items);
+const { sizes, errors } = runSizes(items, { total });
 if (errors.length) fail(`Can't set run sizes for ${batch}:\n  ${errors.join('\n  ')}`);
 
-for (const [model, n] of sizes) console.log(`  ${model.padEnd(28)} ${String(n).padStart(4)} pairs → run_size ${n}`);
+for (const [model, n] of sizes) {
+  const count = items.filter((i) => i.product === model).length;
+  console.log(`  ${model.padEnd(28)} ${String(count).padStart(4)} pairs → run_size ${n}`);
+}
 if (args['dry-run']) {
   console.log('\nDry run: nothing written.');
   process.exit(0);
