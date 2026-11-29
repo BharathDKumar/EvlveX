@@ -2,7 +2,7 @@
 //
 // Tag: landscape, 5.0 cm wide × 3.7 cm tall (50 × 37 mm; ≈ 1.97 × 1.46 in).
 //   Top left:  27 mm QR with the EvlveX monogram (assets/evlvex-monogram.svg, the brand file) in the centre.
-//   Top right: model name (bold, up to two lines), colour, size (large), pair of run ("1/118").
+//   Top right: model name (bold, up to two lines), colour, size (large). (No edition number since 29 Nov 2026.)
 //   Bottom:    the serial (left) and the EVLVEX · CERTIFIED wordmark (right).
 // Error correction "H" recovers ~30% damage; the logo clears < 6% of modules and
 // never touches finder or alignment patterns. All text stays ≥ 4 modules clear of the QR (quiet zone).
@@ -31,9 +31,8 @@ export const TAG = {
   textLeft: 32.6, // QR right edge + 2.8 mm quiet zone (≥ 4 modules)
   textRight: 47.4,
   model: { size: 2.9, baselines: [6.8, 10.6], single: 8.7, font: 'Helvetica-Bold' },
-  color: { size: 2.5, baseline: 15.6, font: 'Helvetica' },
-  size: { size: 4.4, baseline: 22.4, font: 'Helvetica-Bold' },
-  pair: { size: 2.6, baseline: 28.4, font: 'Helvetica-Bold' }, // "1/118": pair number / run size of the model
+  color: { size: 2.5, baseline: 16.8, font: 'Helvetica' },
+  size: { size: 4.4, baseline: 25.0, font: 'Helvetica-Bold' },
   bandLeft: 2.8,
   bandRight: 47.2,
   serial: { size: 2.4, baseline: 34.4, spacing: 0.08, font: 'Helvetica' },
@@ -106,7 +105,6 @@ export function tagText(serial, details = {}) {
   }
   add(String(details.color || '').trim(), TAG.color);
   add(String(details.size || '').trim(), TAG.size);
-  add(pairOfRun(details), TAG.pair);
 
   // Bottom band: serial on the left, wordmark right-aligned; each gets its share of the band width.
   const band = TAG.bandRight - TAG.bandLeft;
@@ -119,13 +117,6 @@ export function tagText(serial, details = {}) {
   out.push({ text: serial, x: TAG.bandLeft, y: ss.baseline, size: serialSize, font: ss.font, spacing: ss.spacing });
   out.push({ text: word, x: TAG.bandRight - wordW, y: ws.baseline, size: wordSize, font: ws.font, spacing: ws.spacing });
   return out;
-}
-
-/** "1/118" (pair number / pairs of this model in the run), or '' when either is missing. */
-export function pairOfRun({ pairNumber, runSize } = {}) {
-  const n = Number(pairNumber);
-  const total = Number(runSize);
-  return Number.isInteger(n) && n > 0 && Number.isInteger(total) && total > 0 ? `${n}/${total}` : '';
 }
 
 const escapeXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
@@ -260,9 +251,12 @@ export function drawTagPdf(doc, xMm, yMm, serial, url, details = {}, { guide = t
 
 // 3 × 5 tags of 63.5 × 50.8 mm per A4 sheet (7 mm page margin, 2 mm between tags).
 export const A4 = { width: 210, height: 297, margin: 7, gap: 2 };
+// Print sheets for stock-list batches: one A3 page per model · colour · size (up to 50 tags of 5.0 × 3.7 cm).
+export const A3 = { width: 297, height: 420, margin: 7, gap: 2 };
 
-/** Grid positions (mm) for tags on an A4 sheet. */
-export function sheetSlots() {
+/** Grid positions (mm) for tags on a sheet (A4 by default). */
+export function sheetSlots(sheet = A4) {
+  const A4 = sheet; // same maths for any sheet size
   const cols = Math.floor((A4.width - 2 * A4.margin + A4.gap) / (TAG.width + A4.gap));
   const rows = Math.floor((A4.height - 2 * A4.margin + A4.gap) / (TAG.height + A4.gap));
   const usedW = cols * TAG.width + (cols - 1) * A4.gap;

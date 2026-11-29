@@ -359,12 +359,6 @@
   white-space: nowrap;
 }
 
-.certificate__edition {
-  font-weight: 800;
-  font-size: 1.8rem;
-  font-variant-numeric: tabular-nums;
-}
-
 .certificate__status {
   display: inline-flex;
   align-items: center;

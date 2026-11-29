@@ -43,11 +43,11 @@ Template: `templates/metaobject/evlvex_certificate.json`.
 
 | State | When | Page shows |
 |---|---|---|
-| **Assigned** | `buyer_name` is filled | "Certificate of Authenticity" · EvlveX wordmark + **"The Comeback Series"** · **"Thank you, {buyer_name}."** and **"Welcome to the EvlveX family."** in a script face · product photo with the seal stamped on its corner · chapter line (if the product has a story) · **model name** as a heading · "The Story of Your Pair" (§3, only if filled) · details: serial, **Edition {pair_number}/{run_size}**, size, acquired, status · *Keep shopping* (home page) |
-| **Unassigned** | entry exists, no buyer yet (also while it is *reserved* for an order: `order_number` set, name added when the order is fulfilled) | "Certificate of Authenticity" · EvlveX wordmark + "The Comeback Series" (the h1) · *Not purchased yet* badge · "This pair is authentic. Its story is waiting for its owner." · photo + stamp · model name · details: serial, Edition, size, status · *Keep shopping* |
+| **Assigned** | `buyer_name` is filled | "Certificate of Authenticity" · EvlveX wordmark + **"The Comeback Series"** · **"Thank you, {buyer_name}."** and **"Welcome to the EvlveX family."** in a script face · product photo with the seal stamped on its corner · chapter line (if the product has a story) · **model name** as a heading · "The Story of Your Pair" (§3, only if filled) · details: serial, size, acquired, status · *Keep shopping* (home page) |
+| **Unassigned** | entry exists, no buyer yet (also while it is *reserved* for an order: `order_number` set, name added when the order is fulfilled) | "Certificate of Authenticity" · EvlveX wordmark + "The Comeback Series" (the h1) · *Not purchased yet* badge · "This pair is authentic. Its story is waiting for its owner." · photo + stamp · model name · details: serial, size, status · *Keep shopping* |
 | **Unknown serial** | no entry with that handle | Shopify 404 page (with the "Verify your serial" link) |
 
-**Design (frame C2, owner, 29 Nov 2026):** sand page (`scheme-2`), white certificate card with a soft shadow and a fine sand border inside its edge, details on a sand panel, one black pill button. The thank-you lines use **Great Vibes** (OFL), self-hosted as `assets/great-vibes-latin.woff2`. The model's personal message (`personal_message`) and the old signature are **not shown** (owner: keep it short). **Edition** always shows when `pair_number` and `run_size` are set, whatever *Show the pair number* says. The chapter line ("Chapter 01" above the model name, the story's *Setting* line below it) needs the product's *Story* metafield (§5.3).
+**Design (frame C2, owner, 29 Nov 2026):** sand page (`scheme-2`), white certificate card with a soft shadow and a fine sand border inside its edge, details on a sand panel, one black pill button. The thank-you lines use **Great Vibes** (OFL), self-hosted as `assets/great-vibes-latin.woff2`. The model's personal message (`personal_message`) and the old signature are **not shown** (owner: keep it short). **No edition / pair number** is shown on the page or the tags (owner, 29 Nov 2026); `pair_number` and `run_size` stay in the data. The chapter line ("Chapter 01" above the model name, the story's *Setting* line below it) needs the product's *Story* metafield (§5.3).
 
 ## 3. Thank-you copy
 > *Thank you, {Full Name}.*
@@ -88,7 +88,7 @@ Created by `npm run setup` ([qr-tooling.md §1](qr-tooling.md)), or manually in 
 | Purchase date | `purchase_date` | Date | Yes |
 | Personal message | `personal_message` | Multi-line text | No (kept in the data; not shown since 29 Nov 2026) |
 | Pair number | `pair_number` | Integer | Only if *Show the pair number* is on (off since 25 Nov 2026), as `No. 0042` |
-| Run size | `run_size` | Integer | Pairs of this model in its numbered run (set by `npm run run-size`; 120 for each model of the Nov 2026 run, set with `run-size --total 120`). Printed on the tag as `1/120`; on the page as the **Edition** row (`1/120`, always) and in the pair chapter as `No. 0001/120` (only when *Show the pair number* is on) |
+| Run size | `run_size` | Integer | Pairs of this model in its numbered run (set by `npm run run-size`; 120 for each model of the Nov 2026 run, set with `run-size --total 120`). Not printed on tags and not shown on the page since 29 Nov 2026, except in the pair chapter as `No. 0001/120` if *Show the pair number* is switched on (it is off) |
 | Artisan | `artisan` | Single line text | Yes, if present ("Finished by …") |
 | Finished on | `finished_on` | Date | Yes, if present |
 | Pair note | `pair_note` | Multi-line text (≤ 200 chars) | Yes, if present |
