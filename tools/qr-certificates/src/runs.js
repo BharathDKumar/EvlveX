@@ -4,11 +4,13 @@ import { csvCells } from './output.js';
 const csvCell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
 
 /**
- * Count the pairs of each model (product title) in a print set and check they are numbered 1..N without gaps.
+ * Run size of each model (product title) in a print set: the number of pairs in it, or a fixed `total` for every
+ * model (e.g. 120 when the run is larger than what was printed so far). Pair numbers must lie in 1..size, once each.
  * @param {{serial:string, product?:string, pairNumber?:number}[]} items  from parseManifest
+ * @param {{ total?: number }} [options]
  * @returns {{ sizes: Map<string, number>, errors: string[] }}
  */
-export function runSizes(items) {
+export function runSizes(items, { total } = {}) {
   const byModel = new Map();
   const errors = [];
   for (const item of items) {
@@ -21,7 +23,8 @@ export function runSizes(items) {
   }
   const sizes = new Map();
   for (const [model, list] of byModel) {
-    const n = list.length;
+    const n = total ?? list.length;
+    if (list.length > n) errors.push(`${model}: ${list.length} pairs, more than the run size ${n}.`);
     const seen = new Map();
     for (const item of list) {
       const p = item.pairNumber;
