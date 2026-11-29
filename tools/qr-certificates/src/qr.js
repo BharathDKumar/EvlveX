@@ -1,10 +1,11 @@
 // QR matrix + tag artwork (SVG and PDF), with the EvlveX monogram in the centre.
 //
-// Tag: landscape, 2.5 in wide × 2 in tall (63.5 × 50.8 mm).
-//   Left:  34 mm QR with the EvlveX monogram (assets/evlvex-monogram.svg, the brand file) in the centre.
-//   Right: model name (bold, up to two lines), colour, size (large), the serial and the EVLVEX · CERTIFIED wordmark.
+// Tag: landscape, 5.0 cm wide × 3.7 cm tall (50 × 37 mm; ≈ 1.97 × 1.46 in).
+//   Top left:  27 mm QR with the EvlveX monogram (assets/evlvex-monogram.svg, the brand file) in the centre.
+//   Top right: model name (bold, up to two lines), colour, size (large), pair of run ("1/118").
+//   Bottom:    the serial (left) and the EVLVEX · CERTIFIED wordmark (right).
 // Error correction "H" recovers ~30% damage; the logo clears < 6% of modules and
-// never touches finder or alignment patterns. The text column starts ≥ 4 modules right of the QR (quiet zone).
+// never touches finder or alignment patterns. All text stays ≥ 4 modules clear of the QR (quiet zone).
 import QRCode from 'qrcode';
 import PDFDocument from 'pdfkit';
 import { readFileSync } from 'node:fs';
@@ -21,22 +22,25 @@ try {
 export const COLORS = { ink: '#111111', accent: '#111111', paper: '#FFFFFF', guide: '#BBBBBB' };
 
 export const TAG = {
-  width: 63.5, // mm (2.5 in)
-  height: 50.8, // mm (2 in)
-  inches: '2.5 in wide × 2 in tall',
-  qrSize: 34,
-  qrLeft: 4.2,
-  qrTop: 8.4, // (height − qrSize) / 2
-  textLeft: 42.6, // QR right edge + 4.4 mm quiet zone
-  textRight: 60.8,
-  model: { size: 3.6, baselines: [11.9, 16.3], single: 14.1, font: 'Helvetica-Bold' },
-  color: { size: 3.0, baseline: 22.6, font: 'Helvetica' },
-  size: { size: 5.2, baseline: 29.4, font: 'Helvetica-Bold' },
-  ruleY: 32.8,
-  serial: { size: 2.5, baseline: 37.4, spacing: 0.1, font: 'Helvetica' },
-  wordmark: { size: 1.6, baseline: 42.2, spacing: 0.15, font: 'Helvetica' },
+  width: 50, // mm (5.0 cm)
+  height: 37, // mm (3.7 cm)
+  label: '5.0 × 3.7 cm',
+  qrSize: 27,
+  qrLeft: 2.8,
+  qrTop: 2.8,
+  textLeft: 32.6, // QR right edge + 2.8 mm quiet zone (≥ 4 modules)
+  textRight: 47.4,
+  model: { size: 2.9, baselines: [6.8, 10.6], single: 8.7, font: 'Helvetica-Bold' },
+  color: { size: 2.5, baseline: 15.6, font: 'Helvetica' },
+  size: { size: 4.4, baseline: 22.4, font: 'Helvetica-Bold' },
+  pair: { size: 2.6, baseline: 28.4, font: 'Helvetica-Bold' }, // "1/118": pair number / run size of the model
+  bandLeft: 2.8,
+  bandRight: 47.2,
+  serial: { size: 2.4, baseline: 34.4, spacing: 0.08, font: 'Helvetica' },
+  wordmark: { size: 1.5, baseline: 34.4, spacing: 0.12, font: 'Helvetica' },
 };
 const TEXT_WIDTH = TAG.textRight - TAG.textLeft;
+const BAND_GAP = 3; // mm between serial and wordmark
 
 const LOGO_RATIO = 0.26; // logo diameter as a fraction of the module count
 
@@ -83,7 +87,7 @@ export function wrapWords(text, font, size, maxWidth = TEXT_WIDTH, maxLines = 2)
 /**
  * The text lines of a tag, positioned (mm, relative to the tag) and sized to fit the text column.
  * @param {string} serial
- * @param {{product?:string, color?:string, size?:string}} [details]
+ * @param {{product?:string, color?:string, size?:string, pairNumber?:number, runSize?:number}} [details]
  * @returns {{text:string, x:number, y:number, size:number, font:string, spacing:number}[]}
  */
 export function tagText(serial, details = {}) {
@@ -102,13 +106,27 @@ export function tagText(serial, details = {}) {
   }
   add(String(details.color || '').trim(), TAG.color);
   add(String(details.size || '').trim(), TAG.size);
-  add(serial, TAG.serial);
-  add('EVLVEX · CERTIFIED', TAG.wordmark);
+  add(pairOfRun(details), TAG.pair);
+
+  // Bottom band: serial on the left, wordmark right-aligned; each gets its share of the band width.
+  const band = TAG.bandRight - TAG.bandLeft;
+  const word = 'EVLVEX · CERTIFIED';
+  const ws = TAG.wordmark;
+  const wordSize = fitSize(word, ws.font, ws.size, band * 0.42, ws.spacing);
+  const wordW = textWidth(word, ws.font, wordSize, ws.spacing);
+  const ss = TAG.serial;
+  const serialSize = fitSize(serial, ss.font, ss.size, band - wordW - BAND_GAP, ss.spacing);
+  out.push({ text: serial, x: TAG.bandLeft, y: ss.baseline, size: serialSize, font: ss.font, spacing: ss.spacing });
+  out.push({ text: word, x: TAG.bandRight - wordW, y: ws.baseline, size: wordSize, font: ws.font, spacing: ws.spacing });
   return out;
 }
 
-/** True when a tag has product details (and so gets the thin rule above the serial). */
-const hasDetails = (d = {}) => Boolean(d.product || d.color || d.size);
+/** "1/118" (pair number / pairs of this model in the run), or '' when either is missing. */
+export function pairOfRun({ pairNumber, runSize } = {}) {
+  const n = Number(pairNumber);
+  const total = Number(runSize);
+  return Number.isInteger(n) && n > 0 && Number.isInteger(total) && total > 0 ? `${n}/${total}` : '';
+}
 
 const escapeXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
 
@@ -190,9 +208,6 @@ export function tagSvg(serial, url, details = {}) {
     const spacing = t.spacing ? ` letter-spacing="${t.spacing}"` : '';
     return `<text x="${fmt(t.x)}" y="${fmt(t.y)}" font-family="Helvetica, Arial, sans-serif"${weight} font-size="${fmt(t.size)}"${spacing} fill="${COLORS.ink}">${escapeXml(t.text)}</text>`;
   });
-  if (hasDetails(details)) {
-    text.push(`<line x1="${TAG.textLeft}" y1="${TAG.ruleY}" x2="${TAG.textRight}" y2="${TAG.ruleY}" stroke="${COLORS.guide}" stroke-width="0.2"/>`);
-  }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${TAG.width}mm" height="${TAG.height}mm" viewBox="0 0 ${TAG.width} ${TAG.height}">
@@ -210,7 +225,7 @@ export function tagSvg(serial, url, details = {}) {
 const MM = 72 / 25.4; // PDF points per mm
 
 /** Draw one tag on a PDFKit document at (x, y) in mm, with a light cut guide. `details` adds model, colour and size. */
-export function drawTagPdf(doc, xMm, yMm, serial, url, details = {}) {
+export function drawTagPdf(doc, xMm, yMm, serial, url, details = {}, { guide = true } = {}) {
   const m = qrMatrix(url);
   const unit = (TAG.qrSize / m.size) * MM;
   const x = xMm * MM;
@@ -218,9 +233,11 @@ export function drawTagPdf(doc, xMm, yMm, serial, url, details = {}) {
   const ox = x + TAG.qrLeft * MM;
   const oy = y + TAG.qrTop * MM;
 
-  // Cut guide
-  doc.save().lineWidth(0.25).dash(1.5, { space: 1.5 }).strokeColor(COLORS.guide)
-    .rect(x, y, TAG.width * MM, TAG.height * MM).stroke().undash().restore();
+  // Cut guide (A4 sheets only; a single-label PDF is already cut to size)
+  if (guide) {
+    doc.save().lineWidth(0.25).dash(1.5, { space: 1.5 }).strokeColor(COLORS.guide)
+      .rect(x, y, TAG.width * MM, TAG.height * MM).stroke().undash().restore();
+  }
 
   // Modules (tiny overlap avoids hairline gaps in some PDF viewers)
   doc.save().fillColor(COLORS.ink);
@@ -234,14 +251,10 @@ export function drawTagPdf(doc, xMm, yMm, serial, url, details = {}) {
   doc.save().translate(ox + logo.x, oy + logo.y).scale(logo.s)
     .path(MONOGRAM.d).fill(COLORS.accent, 'even-odd').restore();
 
-  // Text column
+  // Text: product column beside the QR, serial + wordmark along the bottom
   for (const t of tagText(serial, details)) {
     doc.font(t.font).fontSize(t.size * MM).fillColor(COLORS.ink)
       .text(t.text, x + t.x * MM, y + t.y * MM, { baseline: 'alphabetic', characterSpacing: t.spacing * MM, lineBreak: false });
-  }
-  if (hasDetails(details)) {
-    doc.save().lineWidth(0.2 * MM).strokeColor(COLORS.guide)
-      .moveTo(x + TAG.textLeft * MM, y + TAG.ruleY * MM).lineTo(x + TAG.textRight * MM, y + TAG.ruleY * MM).stroke().restore();
   }
 }
 

@@ -56,7 +56,7 @@ Template: `templates/metaobject/evlvex_certificate.json`.
 > *EvlveX*
 
 **"The Story of Your Pair" block** (renders only the lines whose fields are filled; the whole block is hidden when none are). The pair-number line also needs Theme editor → EvlveX certificate → *Show the pair number*, which is **off** (owner, 25 Nov 2026):
-> *Pair No. {pair_number} of {model}.*
+> *Pair No. {pair_number} of {model}.* (with a run size: *Pair No. {pair_number}/{run_size} of {model}.*, e.g. "Pair No. 0001/118 of The Silent Grind.")
 > *"{pair_note}"*
 
 ## 4. Privacy & security rules
@@ -88,6 +88,7 @@ Created by `npm run setup` ([qr-tooling.md §1](qr-tooling.md)), or manually in 
 | Purchase date | `purchase_date` | Date | Yes |
 | Personal message | `personal_message` | Multi-line text | Yes, if present (gift dedication) |
 | Pair number | `pair_number` | Integer | Only if *Show the pair number* is on (off since 25 Nov 2026), as `No. 0042` |
+| Run size | `run_size` | Integer | Pairs of this model in its numbered run (set by `npm run run-size`; 118 for each model of the Nov 2026 run). Printed on the tag as `1/118`; on the page appended to the pair number (`No. 0001/118`), so only when *Show the pair number* is on |
 | Artisan | `artisan` | Single line text | Yes, if present ("Finished by …") |
 | Finished on | `finished_on` | Date | Yes, if present |
 | Pair note | `pair_note` | Multi-line text (≤ 200 chars) | Yes, if present |
@@ -96,7 +97,7 @@ Created by `npm run setup` ([qr-tooling.md §1](qr-tooling.md)), or manually in 
 
 Entries are created as **Active**, so a tag scanned before the pair is sold still shows a valid "genuine" page.
 
-`pair_number`, `artisan`, `finished_on` and `pair_note` belong to the **pair**, not the owner: un-assigning a pair keeps them.
+`pair_number`, `run_size`, `artisan`, `finished_on` and `pair_note` belong to the **pair**, not the owner: un-assigning a pair keeps them.
 
 **Tag states** (from `autopack`, [qr-tooling.md §5](qr-tooling.md)): *free* = no `buyer_name` and no `order_number`; *reserved* = `order_number` only; *assigned* = `buyer_name` set.
 

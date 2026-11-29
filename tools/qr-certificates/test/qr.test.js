@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import jsQR from 'jsqr';
-import { fitSize, MONOGRAM, qrMatrix, sheetSlots, TAG, tagSvg, tagText, textWidth, wrapWords } from '../src/qr.js';
+import { fitSize, MONOGRAM, pairOfRun, qrMatrix, sheetSlots, TAG, tagSvg, tagText, textWidth, wrapWords } from '../src/qr.js';
 import { parseManifest } from '../src/output.js';
 
 // Rasterise the matrix (with quiet zone) and paint the logo area mid-tone, like the printed gold monogram.
@@ -43,11 +43,11 @@ for (const url of urls) {
   });
 }
 
-test('tag SVG is landscape 2.5 in wide × 2 in tall and uses the brand monogram', () => {
+test('tag SVG is 5.0 cm wide × 3.7 cm tall and uses the brand monogram', () => {
   const svg = tagSvg('EVX-7F3K9QMD', urls[0]);
   assert.match(svg, /^<\?xml/);
   assert.match(svg, />EVX-7F3K9QMD</);
-  assert.match(svg, /width="63.5mm" height="50.8mm"/);
+  assert.match(svg, /width="50mm" height="37mm"/);
   assert.ok(svg.includes(MONOGRAM.d), 'monogram path from assets/evlvex-monogram.svg');
 });
 
@@ -60,32 +60,59 @@ test('tag SVG shows model, colour and size', () => {
   assert.match(tagSvg('EVX-7F3K9QMD', urls[0], { product: 'A & B' }), />A &amp; B</);
 });
 
+const BAND_TOP = TAG.qrTop + TAG.qrSize; // lines below the QR belong to the bottom band
+
 test('every text line fits the column, and long names wrap to two lines', () => {
   for (const details of [
-    { product: 'The Silent Grind', color: 'Black', size: 'UK 10' },
+    { product: 'The Silent Grind', color: 'Black', size: 'UK 10', pairNumber: 118, runSize: 118 },
     { product: 'A Fresh Start', color: 'Off-White', size: 'UK 6' },
     { product: 'An Exceptionally Long Model Name Indeed', color: 'Burnished Oxblood Brown', size: 'UK 10.5' },
   ]) {
     const lines = tagText('EVX-MD6XC8DZ', details);
     for (const t of lines) {
-      assert.ok(t.x + textWidth(t.text, t.font, t.size, t.spacing) <= TAG.textRight + 1e-6, `"${t.text}" overflows`);
+      const right = t.x + textWidth(t.text, t.font, t.size, t.spacing);
+      const limit = t.y > BAND_TOP ? TAG.bandRight : TAG.textRight;
+      assert.ok(right <= limit + 1e-6, `"${t.text}" overflows`);
+      assert.ok(t.x >= (t.y > BAND_TOP ? TAG.bandLeft : TAG.textLeft) - 1e-6, `"${t.text}" starts too far left`);
     }
     assert.ok(lines.filter((t) => t.font === TAG.model.font && t.y < TAG.color.baseline).length <= 2);
+    // serial and wordmark share the bottom line without touching
+    const [serial, word] = lines.slice(-2);
+    assert.ok(serial.x + textWidth(serial.text, serial.font, serial.size, serial.spacing) < word.x);
+    assert.ok(serial.size >= 2, 'serial stays readable');
   }
   assert.deepEqual(wrapWords('The Silent Grind', TAG.model.font, TAG.model.size), ['The Silent', 'Grind']);
   assert.ok(fitSize('W'.repeat(40), 'Helvetica', 3) < 3);
 });
 
-test('text column keeps a 4-module quiet zone right of the QR', () => {
+test('QR keeps a 4-module quiet zone to the tag edges, the text column and the bottom band', () => {
   for (const url of urls) {
-    const moduleMm = TAG.qrSize / qrMatrix(url).size;
-    assert.ok(TAG.textLeft - (TAG.qrLeft + TAG.qrSize) >= 4 * moduleMm - 1e-6, url);
+    const q = 4 * (TAG.qrSize / qrMatrix(url).size) - 1e-6;
+    assert.ok(TAG.qrLeft >= q && TAG.qrTop >= q, `edges: ${url}`);
+    assert.ok(TAG.textLeft - (TAG.qrLeft + TAG.qrSize) >= q, `text: ${url}`);
+    const capTop = Math.min(TAG.serial.baseline - TAG.serial.size * 0.72, TAG.wordmark.baseline - TAG.wordmark.size * 0.72);
+    assert.ok(capTop - (TAG.qrTop + TAG.qrSize) >= q, `band: ${url}`);
   }
 });
 
-test('A4 sheet fits 15 tags of 2.5 × 2 in', () => {
+test('tag has no rule line', () => {
+  assert.doesNotMatch(tagSvg('EVX-7F3K9QMD', urls[0], { product: 'The Silent Grind', color: 'Black', size: 'UK 10' }), /<line/);
+});
+
+test('pair of run reads "1/118" and only when both numbers are known', () => {
+  assert.equal(pairOfRun({ pairNumber: 1, runSize: 118 }), '1/118');
+  assert.equal(pairOfRun({ pairNumber: 1 }), '');
+  assert.equal(pairOfRun({ runSize: 118 }), '');
+  const svg = tagSvg('EVX-7F3K9QMD', urls[0], { product: 'The Silent Grind', color: 'Black', size: 'UK 10', pairNumber: 1, runSize: 118 });
+  assert.ok(svg.includes('>1/118<'));
+  const line = tagText('EVX-7F3K9QMD', { size: 'UK 10', pairNumber: 1, runSize: 118 }).find((t) => t.text === '1/118');
+  assert.ok(line && line.y > TAG.size.baseline && line.y < TAG.qrTop + TAG.qrSize, 'sits under the size, beside the QR');
+  assert.ok(!tagText('EVX-7F3K9QMD', { size: 'UK 10', pairNumber: 1 }).some((t) => t.text.includes('/')), 'no total without run size');
+});
+
+test('A4 sheet fits 21 tags of 5.0 × 3.7 cm', () => {
   const slots = sheetSlots();
-  assert.equal(slots.length, 15);
+  assert.equal(slots.length, 21);
   for (const [x, y] of slots) {
     assert.ok(x >= 5 && x + TAG.width <= 205 && y >= 5 && y + TAG.height <= 292);
   }
@@ -100,6 +127,8 @@ test('parseManifest reads a stock-list manifest back', () => {
   assert.equal(item.size, 'UK 10');
   assert.equal(item.pairNumber, 1);
   assert.equal(item.group, 'Grind, The · Black · UK 10');
+  const [withRun] = parseManifest(csv.replace('pair_number\n', 'pair_number,run_size\n').replace(',1\n', ',1,118\n'));
+  assert.equal(withRun.runSize, 118);
   const [plain] = parseManifest('serial,handle,url,batch,created_at\nEVX-A,evx-a,https://x/y,B,2026\n');
   assert.equal(plain.group, undefined);
 });

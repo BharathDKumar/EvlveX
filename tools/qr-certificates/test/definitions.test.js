@@ -45,6 +45,15 @@ test('a v1.0 certificate definition only needs the new fields added', () => {
   assert.deepEqual(missing.map((f) => f.key), ['pair_number', 'artisan', 'finished_on', 'pair_note']);
 });
 
+test('a v1.1 certificate definition only needs run_size added', () => {
+  const wanted = certificateDefinition({ type: 'evlvex_certificate', urlPrefix: 'authentic' });
+  const field = CERTIFICATE_FIELDS.find((f) => f.key === 'run_size');
+  assert.equal(field?.type, 'number_integer');
+  const { missing, problems } = diffDefinition(asExisting(wanted, { drop: ['run_size'] }), wanted);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(missing.map((f) => f.key), ['run_size']);
+});
+
 test('a matching definition needs nothing', () => {
   const wanted = storyDefinition({ type: 'evlvex_story', urlPrefix: 'stories' });
   assert.deepEqual(diffDefinition(asExisting(wanted), wanted), { missing: [], problems: [] });

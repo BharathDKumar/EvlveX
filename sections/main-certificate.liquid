@@ -17,6 +17,7 @@
 
   # The pair's own chapter (belongs to the pair, kept when the owner changes).
   assign pair_number = cert.pair_number.value
+  assign run_size = cert.run_size.value
   assign artisan = cert.artisan.value | strip
   assign finished_on = cert.finished_on.value
   assign pair_note = cert.pair_note.value | strip
@@ -35,6 +36,10 @@
       assign pair_label = pair_number | prepend: '000' | slice: -4, 4
     else
       assign pair_label = pair_number
+    endif
+    # Pairs of this model in its numbered run (tag shows "1/118"; page shows "0001/118").
+    if run_size != blank
+      assign pair_label = pair_label | append: '/' | append: run_size
     endif
   endif
 
@@ -296,7 +301,7 @@
       "type": "checkbox",
       "id": "show_pair_number",
       "label": "Show the pair number",
-      "info": "Shows \"Pair No. 0042 of {model}\". The number stays saved on each certificate either way.",
+      "info": "Shows \"Pair No. 0042/118 of {model}\" (\"/118\" when the certificate has a run size). The number stays saved on each certificate either way.",
       "default": false
     },
     {

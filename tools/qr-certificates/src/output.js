@@ -1,5 +1,5 @@
-// Writes a batch's artwork: one SVG per tag, an A4 print sheet (PDF) and a CSV manifest.
-// Tags from a stock list also carry the model name, colour and size under the QR.
+// Writes a batch's artwork: one SVG and one label-size PDF per tag, an A4 print sheet (PDF) and a CSV manifest.
+// Tags from a stock list also carry the model name, colour, size and pair of run ("1/118") beside the QR.
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
@@ -23,10 +23,32 @@ export async function writeOutputs(outDir, items, meta) {
 
   if (meta.manifest !== false) writeManifest(outDir, items, meta);
   await writePdf(path.join(outDir, 'tags.pdf'), items, meta);
+  await writeTagPdfs(path.join(outDir, 'pdf'), items);
+}
+
+/** One PDF per tag, page exactly the tag size (for label printers): pdf/EVX-XXXXXXXX.pdf. */
+async function writeTagPdfs(dir, items) {
+  mkdirSync(dir, { recursive: true });
+  const MM = 72 / 25.4;
+  for (const item of items) {
+    const doc = new PDFDocument({
+      size: [TAG.width * MM, TAG.height * MM],
+      margin: 0,
+      info: { Title: `EvlveX certificate tag ${item.serial}`, Author: 'EvlveX' },
+    });
+    const stream = createWriteStream(path.join(dir, `${item.serial}.pdf`));
+    doc.pipe(stream);
+    drawTagPdf(doc, 0, 0, item.serial, item.url, item, { guide: false });
+    doc.end();
+    await new Promise((resolve, reject) => {
+      stream.on('finish', resolve);
+      stream.on('error', reject);
+    });
+  }
 }
 
 /** Split one CSV line (quoted cells allowed). */
-function csvCells(line) {
+export function csvCells(line) {
   const cells = [];
   let cur = '';
   let quoted = false;
@@ -57,6 +79,7 @@ export function parseManifest(text) {
       Object.assign(item, {
         product: row.product || '', color: row.color || '', size: row.size || '',
         pairNumber: row.pair_number ? Number(row.pair_number) : undefined,
+        runSize: row.run_size ? Number(row.run_size) : undefined,
       });
       item.group = [item.product, item.color, item.size].filter(Boolean).join(' · ');
     }
@@ -67,10 +90,14 @@ export function parseManifest(text) {
 function writeManifest(outDir, items, meta) {
   const createdAt = new Date().toISOString();
   const detailed = items.some((i) => i.group);
-  const lines = [detailed ? 'serial,handle,url,batch,created_at,product,color,size,pair_number' : 'serial,handle,url,batch,created_at'];
+  const withRun = detailed && items.some((i) => i.runSize);
+  let header = detailed ? 'serial,handle,url,batch,created_at,product,color,size,pair_number' : 'serial,handle,url,batch,created_at';
+  if (withRun) header += ',run_size';
+  const lines = [header];
   for (const item of items) {
     const row = [item.serial, item.handle, item.url, meta.batch, createdAt];
     if (detailed) row.push(item.product || '', item.color || '', item.size || '', item.pairNumber ?? '');
+    if (withRun) row.push(item.runSize ?? '');
     lines.push(row.map(csvCell).join(','));
   }
   writeFileSync(path.join(outDir, 'manifest.csv'), lines.join('\n') + '\n');
@@ -103,7 +130,7 @@ async function writePdf(file, items, meta) {
 
   pagesOf.forEach((page, p) => {
     doc.addPage();
-    const header = `EvlveX · batch ${meta.batch} · sheet ${p + 1}/${pagesOf.length} · tags ${TAG.inches} (${TAG.width}×${TAG.height} mm) — print at 100% (no "fit to page")${meta.note ? ' · ' + meta.note : ''}`;
+    const header = `EvlveX · batch ${meta.batch} · sheet ${p + 1}/${pagesOf.length} · tags ${TAG.label} (${TAG.width}×${TAG.height} mm) — print at 100% (no "fit to page")${meta.note ? ' · ' + meta.note : ''}`;
     doc.font('Helvetica').fontSize(6.5).fillColor('#888888')
       .text(header, A4.margin * MM, 5 * MM, { width: (A4.width - 2 * A4.margin) * MM, align: 'center', lineBreak: false });
     if (page.group) {
