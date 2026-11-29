@@ -22,7 +22,7 @@ const rows = [
   ['Purchased', f.purchase_date],
   ['Order', f.order_number],
   ['Message', f.personal_message],
-  ['Pair', f.pair_number ? `No. ${String(f.pair_number).padStart(4, '0')}` : ''],
+  ['Pair', f.pair_number ? `No. ${String(f.pair_number).padStart(4, '0')}${f.run_size ? `/${f.run_size}` : ''}` : ''],
   ['Artisan', f.artisan],
   ['Finished', f.finished_on],
   ['Note', f.pair_note],

@@ -52,7 +52,10 @@ for (const batch of batches) {
   for (const row of readCsv(file)) {
     const item = { serial: row.serial, handle: row.handle, url: row.url };
     if (row.product) {
-      Object.assign(item, { product: row.product, color: row.color, size: row.size, pairNumber: Number(row.pair_number) });
+      Object.assign(item, {
+        product: row.product, color: row.color, size: row.size, pairNumber: Number(row.pair_number),
+        runSize: row.run_size ? Number(row.run_size) : undefined,
+      });
       item.group = groupLabel(item);
     }
     items.push(item);

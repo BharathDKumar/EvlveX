@@ -1,5 +1,5 @@
 // Writes a batch's artwork: one SVG per tag, an A4 print sheet (PDF) and a CSV manifest.
-// Tags from a stock list also carry the model name, colour and size under the QR.
+// Tags from a stock list also carry the model name, colour, size and pair of run ("1/118") beside the QR.
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
@@ -26,7 +26,7 @@ export async function writeOutputs(outDir, items, meta) {
 }
 
 /** Split one CSV line (quoted cells allowed). */
-function csvCells(line) {
+export function csvCells(line) {
   const cells = [];
   let cur = '';
   let quoted = false;
@@ -57,6 +57,7 @@ export function parseManifest(text) {
       Object.assign(item, {
         product: row.product || '', color: row.color || '', size: row.size || '',
         pairNumber: row.pair_number ? Number(row.pair_number) : undefined,
+        runSize: row.run_size ? Number(row.run_size) : undefined,
       });
       item.group = [item.product, item.color, item.size].filter(Boolean).join(' · ');
     }
@@ -67,10 +68,14 @@ export function parseManifest(text) {
 function writeManifest(outDir, items, meta) {
   const createdAt = new Date().toISOString();
   const detailed = items.some((i) => i.group);
-  const lines = [detailed ? 'serial,handle,url,batch,created_at,product,color,size,pair_number' : 'serial,handle,url,batch,created_at'];
+  const withRun = detailed && items.some((i) => i.runSize);
+  let header = detailed ? 'serial,handle,url,batch,created_at,product,color,size,pair_number' : 'serial,handle,url,batch,created_at';
+  if (withRun) header += ',run_size';
+  const lines = [header];
   for (const item of items) {
     const row = [item.serial, item.handle, item.url, meta.batch, createdAt];
     if (detailed) row.push(item.product || '', item.color || '', item.size || '', item.pairNumber ?? '');
+    if (withRun) row.push(item.runSize ?? '');
     lines.push(row.map(csvCell).join(','));
   }
   writeFileSync(path.join(outDir, 'manifest.csv'), lines.join('\n') + '\n');

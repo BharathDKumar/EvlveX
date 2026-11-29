@@ -12,6 +12,7 @@ export const CERTIFICATE_FIELDS = [
   { key: 'purchase_date', name: 'Purchase date', type: 'date' },
   { key: 'personal_message', name: 'Personal message', type: 'multi_line_text_field', description: 'Optional dedication, e.g. for gifts. Shown on the page.' },
   { key: 'pair_number', name: 'Pair number', type: 'number_integer', description: 'Shown as "Pair No. 0042". Sequential per model.', validations: [{ name: 'min', value: '1' }] },
+  { key: 'run_size', name: 'Run size', type: 'number_integer', description: 'Pairs of this model in its numbered run. Shown with the pair number as "0001/118". Set by `npm run run-size`.', validations: [{ name: 'min', value: '1' }] },
   { key: 'artisan', name: 'Artisan', type: 'single_line_text_field', description: 'Who finished the pair: first name and initial, only with their consent. Shown on the page.' },
   { key: 'finished_on', name: 'Finished on', type: 'date', description: 'Date the pair left the bench (from the workshop card).' },
   { key: 'pair_note', name: 'Pair note', type: 'multi_line_text_field', description: 'One true, specific line about this pair (≤ 200 characters). Shown on the page.', validations: [{ name: 'max', value: '200' }] },

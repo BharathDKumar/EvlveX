@@ -143,7 +143,7 @@ export async function listCertificateChapters() {
 
 /**
  * Every certificate with the fields needed to pick and track tags (src/pack.js).
- * Returns [{ id, handle, serial, productId, productTitle, size, buyerName, orderNumber, pairNumber, group }].
+ * Returns [{ id, handle, serial, productId, productTitle, size, buyerName, orderNumber, pairNumber, runSize, group }].
  */
 export async function listCertificates() {
   const out = [];
@@ -159,6 +159,7 @@ export async function listCertificates() {
             buyerName: field(key: "buyer_name") { value }
             orderNumber: field(key: "order_number") { value }
             pairNumber: field(key: "pair_number") { value }
+            runSize: field(key: "run_size") { value }
             product: field(key: "product") {
               value
               reference { ... on Product { title story: metafield(namespace: "evlvex", key: "story") { value } } }
@@ -181,6 +182,7 @@ export async function listCertificates() {
         orderNumber: n.orderNumber?.value || '',
         group: modelGroup(n.product?.value, n.product?.reference?.story?.value),
         pairNumber: n.pairNumber?.value ?? null,
+        runSize: n.runSize?.value ?? null,
       });
     }
     after = data.metaobjects.pageInfo.hasNextPage ? data.metaobjects.pageInfo.endCursor : null;
