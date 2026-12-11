@@ -178,19 +178,7 @@
       "block_order": [
         "about-silent-grind",
         "about-fresh-start"
-      ],
-      "settings": {
-        "heading_solid": "The collection",
-        "heading_outline": "",
-        "note": "Two chapters. One story.",
-        "hide_current": false,
-        "grid_bg": false,
-        "button_label": "Shop",
-        "label_model": "Model",
-        "label_colourway": "Colourway",
-        "label_sizes": "Sizes",
-        "label_run": "Run"
-      }
+      ]
     }
   },
   "order": [
