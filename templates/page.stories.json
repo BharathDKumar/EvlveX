@@ -40,7 +40,7 @@
         "color_scheme": "scheme-2",
         "height": "full",
         "alignment": "center",
-        "show_monogram": true,
+        "show_monogram": false,
         "show_watermark": true,
         "show_scroll_cue": true,
         "index_label": "Chapters",

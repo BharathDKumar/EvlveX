@@ -41,7 +41,7 @@
         "color_scheme": "scheme-2",
         "height": "large",
         "alignment": "center",
-        "show_monogram": true,
+        "show_monogram": false,
         "show_watermark": true,
         "show_scroll_cue": false,
         "index_label": "Chapters",
